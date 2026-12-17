@@ -36,6 +36,12 @@ Supported layouts: mono in/mono out, stereo in/stereo out (each side processed i
 
 The octave is clearest with one note at a time, at low to moderate drive, and played higher up the neck or on the neck pickup. At high drive the waveform flattens and the octave fades, as on the original circuit.
 
+## Installer and window size
+
+The GitHub Actions run also builds a Windows installer (`OctaveFuzz-Setup.exe`, in the `OctaveFuzz-installer` artifact). It installs the VST3 into `C:\Program Files\Common Files\VST3` and can optionally add the standalone app. The installer is unsigned, so Windows SmartScreen may warn when you run it.
+
+The plugin window is resizable (drag the bottom-right corner) and keeps its proportions.
+
 ## Status
 
 First draft. The DSP tests pass, but the plugin target has not been compiled in this environment, and the sound has not been compared with the hardware. See `docs/circuit-notes.md`.

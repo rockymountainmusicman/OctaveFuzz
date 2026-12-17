@@ -23,6 +23,10 @@ private:
 
     OctaveFuzzProcessor& processor;
 
+    juce::Component content;   // all controls live here and are scaled to the window size
+    static constexpr int baseW = 480, baseH = 420;
+    void layout();
+
     juce::Rectangle<int> panel;
     juce::ToggleButton active { "On" };
     juce::Slider drive, volume, blend, inTrim, outTrim;
