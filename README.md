@@ -1,0 +1,39 @@
+# Octave Fuzz
+
+A VST3 (and standalone) plugin modelling a classic four-transistor octave-up fuzz: a high-gain front end, a phase splitter and a diode full-wave rectifier.
+
+## Build
+
+Requires CMake 3.22+ and a C++17 compiler. JUCE 8 is fetched automatically.
+
+```bash
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
+```
+
+The VST3 lands in `build/OctaveFuzz_artefacts/Release/VST3/`. The GitHub Actions workflow builds for Windows, macOS and Linux and uploads the plugin as an artifact.
+
+## Layout
+
+```
+Source/dsp/OctaveCircuit.h   JUCE-free circuit model (filters, clippers, diode rectifier)
+Source/PluginProcessor.*     parameters, 8x oversampling, mono/stereo handling
+Source/PluginEditor.*        simple GUI
+tests/DspTest.cpp            standalone DSP tests
+docs/circuit-notes.md        schematic-to-DSP mapping and assumptions
+```
+
+## Parameters
+
+On, Drive, Volume, Dry Blend, Input Trim (-12 to +24 dB, default +6) and Output Trim (-12 to +12 dB).
+
+Supported layouts: mono in/mono out, stereo in/stereo out (each side processed independently with the same settings), and mono in/stereo out.
+
+## Playing tips
+
+The octave is clearest with one note at a time, at low to moderate drive, and played higher up the neck or on the neck pickup. At high drive the waveform flattens and the octave fades, as on the original circuit.
+
+## Status
+
+First draft. The DSP tests pass, but the plugin target has not been compiled in this environment, and the sound has not been compared with the hardware. See `docs/circuit-notes.md`.
