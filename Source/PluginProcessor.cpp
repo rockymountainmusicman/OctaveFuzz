@@ -99,6 +99,45 @@ void OctaveFuzzProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     oversampling->processSamplesDown (in);
 }
 
+namespace
+{
+    struct Preset { juce::String name; std::vector<std::pair<juce::String, float>> values; };
+
+    Preset makeOct (const char* name, float drive, float volume, float blend)
+    {
+        return { name, { { "drive", drive }, { "volume", volume }, { "blend", blend } } };
+    }
+
+    const std::vector<Preset>& presetTable()
+    {
+        static const std::vector<Preset> t {
+            makeOct ("Default",         0.30f, 0.70f, 0.00f),
+            makeOct ("Pure Octave",     0.10f, 0.80f, 0.00f),
+            makeOct ("Octave + Dry",    0.20f, 0.65f, 0.50f),
+            makeOct ("Fuzzy Octave",    0.50f, 0.60f, 0.15f),
+            makeOct ("Wall of Fuzz",    0.90f, 0.55f, 0.30f),
+        };
+        return t;
+    }
+}
+
+int OctaveFuzzProcessor::getNumPresets() const { return (int) presetTable().size(); }
+
+juce::String OctaveFuzzProcessor::getPresetName (int index) const
+{
+    const auto& t = presetTable();
+    return juce::isPositiveAndBelow (index, (int) t.size()) ? t[(size_t) index].name : juce::String();
+}
+
+void OctaveFuzzProcessor::applyPreset (int index)
+{
+    const auto& t = presetTable();
+    if (! juce::isPositiveAndBelow (index, (int) t.size())) return;
+    for (const auto& kv : t[(size_t) index].values)
+        if (auto* p = apvts.getParameter (kv.first))
+            p->setValueNotifyingHost (p->convertTo0to1 (kv.second));
+}
+
 juce::AudioProcessorEditor* OctaveFuzzProcessor::createEditor() { return new OctaveFuzzEditor (*this); }
 
 void OctaveFuzzProcessor::getStateInformation (juce::MemoryBlock& dest)

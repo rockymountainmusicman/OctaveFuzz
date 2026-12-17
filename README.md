@@ -28,6 +28,8 @@ docs/circuit-notes.md        schematic-to-DSP mapping and assumptions
 
 On, Drive, Volume, Dry Blend, Input Trim (-12 to +24 dB, default +6) and Output Trim (-12 to +12 dB).
 
+Factory presets are in the menu at the top right of the window. They are starting points and do not change the Input or Output Trim.
+
 Supported layouts: mono in/mono out, stereo in/stereo out (each side processed independently with the same settings), and mono in/stereo out.
 
 ## Playing tips

@@ -2,13 +2,13 @@
 
 namespace
 {
-    const juce::Colour bg     { 0xff17120f };
     const juce::Colour accent { 0xffe0702a };
 }
 
 OctaveFuzzEditor::OctaveFuzzEditor (OctaveFuzzProcessor& p)
     : AudioProcessorEditor (&p), processor (p)
 {
+    setLookAndFeel (&look);
     auto& s = processor.apvts;
 
     addAndMakeVisible (active);
@@ -26,14 +26,24 @@ OctaveFuzzEditor::OctaveFuzzEditor (OctaveFuzzProcessor& p)
     aIn     = std::make_unique<SA> (s, "intrim",  inTrim);
     aOut    = std::make_unique<SA> (s, "outtrim", outTrim);
 
-    setSize (480, 340);
+    for (int i = 0; i < processor.getNumPresets(); ++i)
+        presetBox.addItem (processor.getPresetName (i), i + 1);
+    presetBox.setTextWhenNothingSelected ("Presets");
+    presetBox.onChange = [this] { processor.applyPreset (presetBox.getSelectedId() - 1); };
+    addAndMakeVisible (presetBox);
+
+    setSize (480, 420);
+}
+
+OctaveFuzzEditor::~OctaveFuzzEditor()
+{
+    setLookAndFeel (nullptr);
 }
 
 void OctaveFuzzEditor::setupKnob (juce::Slider& sl, juce::Label& lb, const juce::String& name)
 {
     sl.setSliderStyle (juce::Slider::RotaryVerticalDrag);
     sl.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 60, 18);
-    sl.setColour (juce::Slider::rotarySliderFillColourId, accent);
     sl.setNumDecimalPlacesToDisplay (1);
     sl.textFromValueFunction = [] (double v) { return juce::String (v * 10.0, 1); };
     sl.valueFromTextFunction = [] (const juce::String& t) { return t.getDoubleValue() / 10.0; };
@@ -50,7 +60,6 @@ void OctaveFuzzEditor::setupTrim (juce::Slider& sl, juce::Label& lb, const juce:
     sl.setSliderStyle (juce::Slider::LinearHorizontal);
     sl.setTextBoxStyle (juce::Slider::TextBoxRight, false, 70, 18);
     sl.setTextValueSuffix (" dB");
-    sl.setColour (juce::Slider::trackColourId, accent);
     addAndMakeVisible (sl);
 
     lb.setText (name, juce::dontSendNotification);
@@ -60,35 +69,47 @@ void OctaveFuzzEditor::setupTrim (juce::Slider& sl, juce::Label& lb, const juce:
 
 void OctaveFuzzEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (bg);
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff231a15), 0.0f, 0.0f,
+                                             juce::Colour (0xff0f0b09), 0.0f, (float) getHeight(), false));
+    g.fillAll();
+
+    auto header = getLocalBounds().reduced (20).removeFromTop (44);
     g.setColour (accent);
     g.setFont (juce::FontOptions (28.0f, juce::Font::bold));
-    g.drawText ("OCTAVE FUZZ", getLocalBounds().removeFromTop (50), juce::Justification::centred);
+    g.drawText ("OCTAVE FUZZ", header.removeFromLeft (260), juce::Justification::centredLeft);
+
+    g.setColour (juce::Colour (0x14ffffff));
+    g.fillRoundedRectangle (panel.toFloat(), 10.0f);
+    g.setColour (accent.withAlpha (0.25f));
+    g.drawRoundedRectangle (panel.toFloat().reduced (0.5f), 10.0f, 1.0f);
 }
 
 void OctaveFuzzEditor::resized()
 {
     auto area = getLocalBounds().reduced (20);
-    area.removeFromTop (36);
+    auto header = area.removeFromTop (44);
+    presetBox.setBounds (header.removeFromRight (170).withSizeKeepingCentre (170, 28));
+    area.removeFromTop (8);
 
-    active.setBounds (area.removeFromTop (26).removeFromLeft (80));
+    panel = area.removeFromTop (210);
+    auto inner = panel.reduced (14, 10);
+    active.setBounds (inner.removeFromTop (28).removeFromLeft (80));
 
-    auto row = area.removeFromTop (150);
-    const int w = row.getWidth() / 3;
+    const int w = inner.getWidth() / 3;
     juce::Slider* sl[] { &drive, &volume, &blend };
     juce::Label*  lb[] { &driveL, &volumeL, &blendL };
     for (int k = 0; k < 3; ++k)
     {
-        auto cell = row.removeFromLeft (w);
+        auto cell = inner.removeFromLeft (w);
         lb[k]->setBounds (cell.removeFromTop (18));
         sl[k]->setBounds (cell);
     }
 
-    area.removeFromTop (10);
+    area.removeFromTop (12);
     auto r1 = area.removeFromTop (28);
-    inTrimL.setBounds (r1.removeFromLeft (100));
+    inTrimL.setBounds (r1.removeFromLeft (110));
     inTrim.setBounds (r1);
     auto r2 = area.removeFromTop (28);
-    outTrimL.setBounds (r2.removeFromLeft (100));
+    outTrimL.setBounds (r2.removeFromLeft (110));
     outTrim.setBounds (r2);
 }

@@ -1,12 +1,13 @@
 #pragma once
 
 #include "PluginProcessor.h"
+#include "Look.h"
 
 class OctaveFuzzEditor : public juce::AudioProcessorEditor
 {
 public:
     explicit OctaveFuzzEditor (OctaveFuzzProcessor&);
-    ~OctaveFuzzEditor() override = default;
+    ~OctaveFuzzEditor() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -18,11 +19,15 @@ private:
     void setupKnob (juce::Slider&, juce::Label&, const juce::String& name);
     void setupTrim (juce::Slider&, juce::Label&, const juce::String& name);
 
+    PedalLookAndFeel look { juce::Colour (0xffe0702a) };   // must stay the first member
+
     OctaveFuzzProcessor& processor;
 
+    juce::Rectangle<int> panel;
     juce::ToggleButton active { "On" };
     juce::Slider drive, volume, blend, inTrim, outTrim;
     juce::Label driveL, volumeL, blendL, inTrimL, outTrimL;
+    juce::ComboBox presetBox;
     std::unique_ptr<BA> aActive;
     std::unique_ptr<SA> aDrive, aVolume, aBlend, aIn, aOut;
 

@@ -34,6 +34,11 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
 
+    // factory presets (applied by the editor; they do not touch the trims)
+    int getNumPresets() const;
+    juce::String getPresetName (int index) const;
+    void applyPreset (int index);
+
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 
 private:
