@@ -57,7 +57,8 @@ void OctaveFuzzProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     oversampling = std::make_unique<juce::dsp::Oversampling<float>> (
         2, oversampleFactorLog2,
         juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false);
-    oversampling->initProcessing ((size_t) samplesPerBlock);
+    maxBlock = juce::jmax (64, samplesPerBlock);
+    oversampling->initProcessing ((size_t) maxBlock);
     setLatencySamples ((int) std::ceil (oversampling->getLatencyInSamples()));
 
     const auto p = readParams();
@@ -81,22 +82,31 @@ void OctaveFuzzProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     for (auto& ch : channels)
         ch.setTarget (p);
 
-    juce::dsp::AudioBlock<float> block (buffer);
-    auto in = block.getSubsetChannelBlock (0, (size_t) numCh);
-    auto up = oversampling->processSamplesUp (in);
+    if (oversampling == nullptr || numCh == 0)
+        return;
 
-    for (int ch = 0; ch < numCh; ++ch)
+    // The host (or a plugin host wrapped around us) may send blocks larger than the size announced in
+    // prepareToPlay, so the oversampler is fed in chunks it is guaranteed to have room for.
+    juce::dsp::AudioBlock<float> fullBlock (buffer);
+    for (size_t pos = 0; pos < fullBlock.getNumSamples(); pos += (size_t) maxBlock)
     {
-        auto* d = up.getChannelPointer ((size_t) ch);
-        const size_t n = up.getNumSamples();
-        for (size_t i = 0; i < n; ++i)
-        {
-            if ((i % subBlock) == 0) channels[ch].updateCoefficients();
-            d[i] = (float) channels[ch].process ((double) d[i]);
-        }
-    }
+        const size_t len = std::min ((size_t) maxBlock, fullBlock.getNumSamples() - pos);
+        auto in = fullBlock.getSubsetChannelBlock (0, (size_t) numCh).getSubBlock (pos, len);
+        auto up = oversampling->processSamplesUp (in);
 
-    oversampling->processSamplesDown (in);
+        for (int ch = 0; ch < numCh; ++ch)
+        {
+            auto* d = up.getChannelPointer ((size_t) ch);
+            const size_t n = up.getNumSamples();
+            for (size_t i = 0; i < n; ++i)
+            {
+                if ((i % subBlock) == 0) channels[ch].updateCoefficients();
+                d[i] = (float) channels[ch].process ((double) d[i]);
+            }
+        }
+
+        oversampling->processSamplesDown (in);
+    }
 }
 
 namespace
