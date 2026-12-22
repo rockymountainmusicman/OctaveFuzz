@@ -38,10 +38,24 @@ The octave is clearest with one note at a time, at low to moderate drive, and pl
 
 ## Installer and window size
 
-The GitHub Actions run also builds a Windows installer (`OctaveFuzz-Setup.exe`, in the `OctaveFuzz-installer` artifact). It installs the VST3 into `C:\Program Files\Common Files\VST3` and can optionally add the standalone app. The installer is unsigned, so Windows SmartScreen may warn when you run it.
+The GitHub Actions run also builds a Windows installer (`OctaveFuzz-Setup.exe`, in the `OctaveFuzz-installer` artifact). It installs the VST3 into `C:\Program Files\Common Files\VST3\uFx Audio` and can optionally add the standalone app. The installer is unsigned, so Windows SmartScreen may warn when you run it.
 
 The plugin window is resizable (drag the bottom-right corner) and keeps its proportions.
 
 ## Status
 
 First draft. The DSP tests pass, but the plugin target has not been compiled in this environment, and the sound has not been compared with the hardware. See `docs/circuit-notes.md`.
+
+## Installing (Windows, Mac and Linux)
+
+Every push builds all three on GitHub. Open the run under **Actions** and download from its artifacts:
+
+- **OctaveFuzz-Windows** (from *Build*): run `OctaveFuzz-Setup.exe`. The VST3 goes to `C:\Program Files\Common Files\VST3\uFx Audio`, the app to
+  `C:\Program Files\uFx Audio`, with a Desktop shortcut if you want one.
+  A copy from before the uFx Audio folder is removed. The bare VST3 is in the download too.
+- **OctaveFuzz-Mac** (from *Build Mac*): open `OctaveFuzz-Mac.pkg`, for Intel and Apple Silicon, macOS 11 or later. It installs the VST3, the Audio
+  Unit (Logic, GarageBand), and the app in *Applications / uFx Audio* with a Desktop shortcut if you want one. It is not signed with an Apple developer account, so the first time macOS
+  blocks it: open *System Settings > Privacy & Security* and click *Open Anyway*.
+- **OctaveFuzz-Linux** (from *Build*): unpack `OctaveFuzz-Linux.tar.gz` and run `./install.sh`. The VST3 goes to `~/.vst3/uFx Audio`, the app to
+  the applications menu, with a Desktop shortcut if you want one.
+  `./install.sh --uninstall` removes it. Built on Ubuntu 24.04 (needs glibc 2.39 or later).

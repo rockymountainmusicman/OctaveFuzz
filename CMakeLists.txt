@@ -18,8 +18,11 @@ juce_add_plugin(OctaveFuzz
     COMPANY_NAME "OctaveFuzz Audio"
     PLUGIN_MANUFACTURER_CODE Ocfa
     PLUGIN_CODE Ocfz
-    FORMATS VST3 Standalone
+    FORMATS VST3 Standalone AU
     PRODUCT_NAME "Octave Fuzz"
+    BUNDLE_ID com.ufxaudio.octavefuzz
+    MICROPHONE_PERMISSION_ENABLED TRUE
+    MICROPHONE_PERMISSION_TEXT "Octave Fuzz needs your audio input to process it."
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
