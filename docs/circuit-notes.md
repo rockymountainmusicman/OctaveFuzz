@@ -2,6 +2,8 @@
 
 Source: a published schematic (not included here), a four-transistor octave-up fuzz: a high-gain front end, a phase splitter, and a diode full-wave rectifier. The octave comes from the rectifier. This plugin is an independent model inspired by the circuit and is not affiliated with or endorsed by any pedal maker.
 
+This page describes the Songbird voice; Velvet and Hornet are at the end.
+
 ## Signal path
 
 | Stage | Parts | Model (`Source/dsp/OctaveCircuit.h`) |
@@ -27,3 +29,11 @@ At high drive the fuzz stage flattens the waveform into a square wave. A rectifi
 4. The 20k source impedance against C3 is an assumption. Pickups and cables vary a lot.
 5. The bypass switch is a crossfade and does not model true bypass.
 6. Tone is a model, not a SPICE match. Comparing against ngspice would be the best next step.
+
+## Velvet and Hornet
+
+In these two voices the clipping diodes come after the rectifier, the order used by several octave fuzzes of the early 1970s. They are not models of one schematic: the stages follow that order and the values (`voiceSpec()`) were chosen by measurement.
+
+Input filters, gain, bass and treble cut, splitter with a soft limit, germanium-style rectifier (a 50 mV round bottom instead of the silicon dead zone, plus a little un-rectified signal), coupling, gain into two clipping diodes, treble cut.
+
+A square wave folded by a rectifier is nearly flat, which is why Songbird loses its octave at high drive. Here the rectifier always sees a fairly clean wave, so at full Drive a 330 Hz sine still comes out with its octave more than 13 dB above the fundamental (`tests/DspTest.cpp`).

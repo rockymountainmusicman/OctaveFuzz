@@ -1,6 +1,6 @@
 # Octave Fuzz
 
-A VST3 (and standalone) plugin modelling a classic four-transistor octave-up fuzz: a high-gain front end, a phase splitter and a diode full-wave rectifier.
+A VST3 (and standalone) octave-up fuzz with three voices. Songbird models a classic four-transistor circuit: a high-gain front end, a phase splitter and a diode full-wave rectifier. Velvet and Hornet make the octave first and clip it afterwards, so it stays strong at any Drive.
 
 ## Build
 
@@ -18,23 +18,28 @@ The VST3 lands in `build/OctaveFuzz_artefacts/Release/VST3/`. The GitHub Actions
 
 ```
 Source/dsp/OctaveCircuit.h   JUCE-free circuit model (filters, clippers, diode rectifier)
-Source/PluginProcessor.*     parameters, 8x oversampling, mono/stereo handling
-Source/PluginEditor.*        simple GUI
+Source/PluginProcessor.*     parameters, presets, mono/stereo handling
+Source/PluginEditor.*        the face, a 1930s loudspeaker over the rooftops
+Source/PrintLook.h           the house look shared with the other 1930s and 40s faces
+art/                         the panel picture (drawn by art/source/panel.py) and the fonts
 tests/DspTest.cpp            standalone DSP tests
+tests/FaceShot.cpp           draws the face to a PNG and checks saved sessions
 docs/circuit-notes.md        schematic-to-DSP mapping and assumptions
 ```
 
 ## Parameters
 
-On, Drive, Volume, Dry Blend, Input Trim (-12 to +24 dB, default +6) and Output Trim (-12 to +12 dB).
+On, Voice (Songbird, Velvet, Hornet), Drive, Octave (0 is plain fuzz), Octave On (for a footswitch or automation), Tone, Mid Scoop (12 dB at 1 kHz), Dry Blend, Volume, Input Trim (-12 to +24 dB, default +6) and Output Trim (-12 to +12 dB).
 
-Factory presets are in the menu at the top right of the window. They are starting points and do not change the Input or Output Trim.
+At their defaults the parameters added in 0.2.0 leave the 0.1.0 sound exactly as it was, so old sessions open unchanged. The one exception: Output Trim now covers the dry signal too, so an old session that uses both Dry Blend and Output Trim changes its balance.
+
+Factory presets are in the menu at the top right of the window. They do not change the Input or Output Trim. All but Default are set to be about as loud as bypass, measured on Telecaster takes.
 
 Supported layouts: mono in/mono out, stereo in/stereo out (each side processed independently with the same settings), and mono in/stereo out.
 
 ## Playing tips
 
-The octave is clearest with one note at a time, at low to moderate drive, and played higher up the neck or on the neck pickup. At high drive the waveform flattens and the octave fades, as on the original circuit.
+The octave is clearest with one note at a time, at low to moderate drive, and played higher up the neck or on the neck pickup. On Songbird the octave fades at high drive, as on the original circuit; Velvet and Hornet keep it.
 
 ## Installer and window size
 
@@ -44,7 +49,7 @@ The plugin window is resizable (drag the bottom-right corner) and keeps its prop
 
 ## Status
 
-First draft. The DSP tests pass, but the plugin target has not been compiled in this environment, and the sound has not been compared with the hardware. See `docs/circuit-notes.md`.
+The DSP and face tests pass. The sound has not been compared with the hardware. See `docs/circuit-notes.md`.
 
 ## Installing (Windows, Mac and Linux)
 

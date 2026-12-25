@@ -39,6 +39,7 @@ public:
     juce::String getPresetName (int index) const;
     void applyPreset (int index);
 
+    static const juce::StringArray& voiceNames();
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 
 private:
