@@ -15,7 +15,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(JUCE)
 
 juce_add_plugin(OctaveFuzz
-    COMPANY_NAME "OctaveFuzz Audio"
+    COMPANY_NAME "Umberfield Audio"
     PLUGIN_MANUFACTURER_CODE Ocfa
     PLUGIN_CODE Ocfz
     FORMATS VST3 Standalone AU
