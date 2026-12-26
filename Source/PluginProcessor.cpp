@@ -5,6 +5,12 @@
 using APF = juce::AudioParameterFloat;
 using APB = juce::AudioParameterBool;
 
+const juce::StringArray& OctaveFuzzProcessor::voiceNames()
+{
+    static const juce::StringArray names { "Songbird", "Velvet", "Hornet" };
+    return names;
+}
+
 juce::AudioProcessorValueTreeState::ParameterLayout OctaveFuzzProcessor::createLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
@@ -20,6 +26,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout OctaveFuzzProcessor::createL
                                        juce::NormalisableRange<float> (-12.f, 24.f, 0.1f), 6.f));
     layout.add (std::make_unique<APF> (juce::ParameterID { "outtrim", 1 }, "Output Trim",
                                        juce::NormalisableRange<float> (-12.f, 12.f, 0.1f), 0.f));
+    // since 0.2.0. The defaults are the original sound, so sessions saved before them open unchanged.
+    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "voice", 2 }, "Voice", voiceNames(), 0));
+    layout.add (std::make_unique<APF> (juce::ParameterID { "octave", 2 }, "Octave",
+                                       juce::NormalisableRange<float> (0.f, 1.f), 1.f));
+    layout.add (std::make_unique<APB> (juce::ParameterID { "octaveon", 2 }, "Octave On", true));
+    layout.add (std::make_unique<APF> (juce::ParameterID { "tone", 2 }, "Tone",
+                                       juce::NormalisableRange<float> (0.f, 1.f), 0.5f));
+    layout.add (std::make_unique<APB> (juce::ParameterID { "scoop", 2 }, "Mid Scoop", false));
     return layout;
 }
 
@@ -49,6 +63,10 @@ octave::ChannelParams OctaveFuzzProcessor::readParams() const
     p.volume  = get ("volume");
     p.blend   = get ("blend");
     p.inGain  = juce::Decibels::decibelsToGain (get ("intrim"));
+    p.voice   = juce::roundToInt (get ("voice"));
+    p.octave  = get ("octaveon") > 0.5 ? get ("octave") : 0.0;
+    p.tone    = get ("tone");
+    p.scoop   = get ("scoop") > 0.5;
     p.outGain = juce::Decibels::decibelsToGain (get ("outtrim"));
     return p;
 }
@@ -56,7 +74,7 @@ octave::ChannelParams OctaveFuzzProcessor::readParams() const
 void OctaveFuzzProcessor::prepareToPlay (double sampleRate, int)
 {
     bookends.prepare (sampleRate);
-    // No oversampling: every clipping stage is alias-suppressed with ADAA (dsp/Adaa.h), so there is no latency either.
+    // The 4x oversampling inside the circuit uses minimum-phase filters, so there is no latency to report.
     setLatencySamples (0);
 
     const auto p = readParams();
@@ -100,19 +118,29 @@ namespace
 {
     struct Preset { juce::String name; std::vector<std::pair<juce::String, float>> values; };
 
-    Preset makeOct (const char* name, float drive, float volume, float blend)
+    // Volumes are set so each preset is about as loud as bypass on a guitar (measured on Telecaster takes at the default
+    // Input Trim). Default is the plugin as it opens.
+    Preset make (const char* name, int voice, float drive, float volume, float octave, float tone, bool scoop, float blend)
     {
-        return { name, { { "drive", drive }, { "volume", volume }, { "blend", blend } } };
+        return { name, { { "voice", (float) voice }, { "drive", drive }, { "volume", volume }, { "octave", octave }, { "octaveon", 1.0f },
+                         { "tone", tone }, { "scoop", scoop ? 1.0f : 0.0f }, { "blend", blend } } };
     }
 
     const std::vector<Preset>& presetTable()
     {
+        using namespace octave;
         static const std::vector<Preset> t {
-            makeOct ("Default",         0.30f, 0.70f, 0.00f),
-            makeOct ("Pure Octave",     0.10f, 0.80f, 0.00f),
-            makeOct ("Octave + Dry",    0.20f, 0.65f, 0.50f),
-            makeOct ("Fuzzy Octave",    0.50f, 0.60f, 0.15f),
-            makeOct ("Wall of Fuzz",    0.90f, 0.55f, 0.30f),
+            make ("Default",            songbird, 0.30f, 0.70f, 1.00f, 0.50f, false, 0.00f),
+            make ("Pure Octave",        songbird, 0.10f, 0.86f, 1.00f, 0.50f, false, 0.00f),
+            make ("Octave + Dry",       songbird, 0.20f, 0.63f, 1.00f, 0.50f, false, 0.50f),
+            make ("Fuzzy Octave",       songbird, 0.50f, 0.47f, 1.00f, 0.50f, false, 0.15f),
+            make ("Wall of Fuzz",       songbird, 0.90f, 0.42f, 1.00f, 0.50f, false, 0.30f),
+            make ("Velvet Lead",        velvet,   0.55f, 0.67f, 1.00f, 0.45f, false, 0.00f),
+            make ("Singing Sustain",    velvet,   0.90f, 0.68f, 0.80f, 0.35f, false, 0.00f),
+            make ("Velvet, No Octave",  velvet,   0.60f, 0.64f, 0.00f, 0.45f, false, 0.00f),
+            make ("Hornet's Nest",      hornet,   0.70f, 0.65f, 1.00f, 0.55f, false, 0.00f),
+            make ("Scooped Swarm",      hornet,   0.80f, 0.77f, 0.90f, 0.50f, true,  0.00f),
+            make ("Low Hum",            hornet,   0.35f, 0.57f, 0.50f, 0.25f, false, 0.25f),
         };
         return t;
     }

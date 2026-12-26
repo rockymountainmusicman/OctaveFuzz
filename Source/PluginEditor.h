@@ -1,7 +1,15 @@
 #pragma once
 
 #include "PluginProcessor.h"
-#include "Look.h"
+#include "PrintLook.h"
+
+// Octave Fuzz's own knobs and colours: a loudspeaker horn seen from the front, on salmon paper.
+class HornLook final : public print::Look
+{
+public:
+    HornLook();
+    void drawKnob (juce::Graphics&, print::P centre, float radius, float angle) override;
+};
 
 class OctaveFuzzEditor : public juce::AudioProcessorEditor
 {
@@ -16,24 +24,28 @@ private:
     using SA = juce::AudioProcessorValueTreeState::SliderAttachment;
     using BA = juce::AudioProcessorValueTreeState::ButtonAttachment;
 
-    void setupKnob (juce::Slider&, juce::Label&, const juce::String& name);
-    void setupTrim (juce::Slider&, juce::Label&, const juce::String& name);
-
-    PedalLookAndFeel look { juce::Colour (0xffe0702a) };   // must stay the first member
-
-    OctaveFuzzProcessor& processor;
-
-    juce::Component content;   // all controls live here and are scaled to the window size
-    static constexpr int baseW = 480, baseH = 420;
+    void setupKnob (juce::Slider&, juce::Label&, const juce::String& name, const juce::String& tip, const juce::String& suffix = {});
+    void setupButton (juce::TextButton&, const juce::String& tip);
+    void showVoice (int voice);
     void layout();
 
-    juce::Rectangle<int> panel;
+    HornLook look;             // must stay the first member
+    OctaveFuzzProcessor& processor;
+    juce::Image panel;         // art/panel.jpg, drawn at twice the base size
+
+    juce::Component content;   // all controls live here and are scaled to the window size
+    static constexpr int baseW = 860, baseH = 600;
+
     juce::ToggleButton active { "On" };
-    juce::Slider drive, volume, blend, inTrim, outTrim;
-    juce::Label driveL, volumeL, blendL, inTrimL, outTrimL;
+    juce::TextButton voiceButton[octave::numVoices], octaveOn { "Octave" }, scoop { "Scoop mids" };
+    juce::Label voiceNote;
+    juce::Slider drive, octaveAmount, tone, blend, volume, inTrim, outTrim;
+    juce::Label driveL, octaveAmountL, toneL, blendL, volumeL, inTrimL, outTrimL;
     juce::ComboBox presetBox;
-    std::unique_ptr<BA> aActive;
-    std::unique_ptr<SA> aDrive, aVolume, aBlend, aIn, aOut;
+    juce::TooltipWindow tips { this };
+    std::unique_ptr<juce::ParameterAttachment> aVoice;
+    std::unique_ptr<BA> aActive, aOctaveOn, aScoop;
+    std::unique_ptr<SA> aDrive, aOctave, aTone, aBlend, aVolume, aIn, aOut;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OctaveFuzzEditor)
 };
