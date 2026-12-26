@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "bookends/BookendsStrip.h"
 
 using APF = juce::AudioParameterFloat;
 using APB = juce::AudioParameterBool;
@@ -26,7 +27,7 @@ OctaveFuzzProcessor::OctaveFuzzProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts (*this, nullptr, "STATE", createLayout())
+      apvts (*this, nullptr, "STATE", umberfield::Bookends::with (createLayout()))
 {
 }
 
@@ -54,6 +55,7 @@ octave::ChannelParams OctaveFuzzProcessor::readParams() const
 
 void OctaveFuzzProcessor::prepareToPlay (double sampleRate, int)
 {
+    bookends.prepare (sampleRate);
     // No oversampling: every clipping stage is alias-suppressed with ADAA (dsp/Adaa.h), so there is no latency either.
     setLatencySamples (0);
 
@@ -67,6 +69,7 @@ void OctaveFuzzProcessor::prepareToPlay (double sampleRate, int)
 
 void OctaveFuzzProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
+    const auto bookended = bookends.around (buffer);
     juce::ScopedNoDenormals noDenormals;
     const int numCh = juce::jmin (buffer.getNumChannels(), 2);
 
@@ -132,7 +135,7 @@ void OctaveFuzzProcessor::applyPreset (int index)
             p->setValueNotifyingHost (p->convertTo0to1 (kv.second));
 }
 
-juce::AudioProcessorEditor* OctaveFuzzProcessor::createEditor() { return new OctaveFuzzEditor (*this); }
+juce::AudioProcessorEditor* OctaveFuzzProcessor::createEditor() { return umberfield::withBookends (new OctaveFuzzEditor (*this), apvts); }
 
 void OctaveFuzzProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
@@ -142,6 +145,7 @@ void OctaveFuzzProcessor::getStateInformation (juce::MemoryBlock& dest)
 
 void OctaveFuzzProcessor::setStateInformation (const void* data, int size)
 {
+    bookends.off();   // songs from before Bookends open without it
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (apvts.state.getType()))
             apvts.replaceState (juce::ValueTree::fromXml (*xml));
